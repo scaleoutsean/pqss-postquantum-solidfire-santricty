@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  nginx-test:
+    build:
+      context: nginx-test
+      dockerfile: Dockerfile
+    container_name: pqss-test-nginx
+    ports:
+      - "443:443"
+      - "8443:8443"
+    volumes:
+      # Mount test certificates
+      - ./certs/eseries-c1.crt:/etc/nginx/test-certs/eseries-c1.crt:ro
+      - ./certs/eseries-c1.key:/etc/nginx/test-certs/eseries-c1.key:ro
+      - ./certs/eseries-c2.crt:/etc/nginx/test-certs/eseries-c2.crt:ro
+      - ./certs/eseries-c2.key:/etc/nginx/test-certs/eseries-c2.key:ro
+      - ./certs/sf-mvip.crt:/etc/nginx/test-certs/sf-mvip.crt:ro
+      - ./certs/sf-mvip.key:/etc/nginx/test-certs/sf-mvip.key:ro
+      - ./certs/sf-mip1.crt:/etc/nginx/test-certs/sf-mip1.crt:ro
+      - ./certs/sf-mip1.key:/etc/nginx/test-certs/sf-mip1.key:ro
+    networks:
+      - pqss-test
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "https://localhost:443/health", "--no-check-certificate"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+networks:
+  pqss-test:
+    driver: bridge
+    name: pqss-test-network

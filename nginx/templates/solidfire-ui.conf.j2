@@ -1,0 +1,46 @@
+{% set upstream = 'https://' ~ endpoint.backend_ip ~ ':' ~ endpoint.backend_port %}
+{% set origin = 'https://' ~ endpoint.backend_ip ~ ((':' ~ endpoint.backend_port) if endpoint.backend_port != 443 else '') %}
+        # Opt-in 12.5 profile, checked by nginx-init before startup.
+        proxy_set_header Accept-Encoding "";
+        proxy_redirect {{ upstream }}/ https://$http_host/;
+        {% if upstream != origin %}
+        proxy_redirect {{ origin }}/ https://$http_host/;
+        {% endif %}
+        sub_filter_once off;
+
+        location / {
+            proxy_pass {{ upstream }};
+            sub_filter '{{ upstream }}/' 'https://$http_host/';
+            {% if upstream != origin %}
+            sub_filter '{{ origin }}/' 'https://$http_host/';
+            {% endif %}
+        }
+
+        location = /auth/.well-known/openid-configuration {
+            proxy_pass {{ upstream }};
+            sub_filter_types application/json;
+            {# Preserve issuer: signed ID tokens retain the backend issuer. #}
+            {% for field in ['jwks_uri', 'authorization_endpoint', 'token_endpoint', 'userinfo_endpoint', 'end_session_endpoint', 'check_session_iframe', 'device_authorization_endpoint'] %}
+            sub_filter '"{{ field }}":"{{ upstream }}/' '"{{ field }}":"https://$http_host/';
+            {% endfor %}
+        }
+
+        location ~ ^/cluster/js/app-.*\.js$ {
+            proxy_pass {{ upstream }};
+            sub_filter_types application/javascript;
+            sub_filter 'redirect_uri:e+"/cluster/#/auth-callback"' 'redirect_uri:"{{ origin }}/cluster/#/auth-callback"';
+            sub_filter 'post_logout_redirect_uri:e+"/"' 'post_logout_redirect_uri:"{{ origin }}/"';
+            sub_filter 'silent_redirect_uri:e+"/cluster/#/silent-callback"' 'silent_redirect_uri:"{{ origin }}/cluster/#/silent-callback"';
+        }
+
+        location ~ ^/login/main\..*\.js$ {
+            proxy_pass {{ upstream }};
+            sub_filter_types application/javascript;
+            sub_filter 't&&(n.location.href=t)' 't&&(n.location.href=t.replace("{{ upstream }}/","https://$http_host/").replace("{{ origin }}/","https://$http_host/"))';
+        }
+
+        location = /auth/connect/checksession {
+            proxy_pass {{ upstream }};
+            # Hash against the registered callback origin, but reply to the real sender.
+            sub_filter 'computeSessionStateHash(clientId, origin, currentSessionId, salt)' 'computeSessionStateHash(clientId, "{{ origin }}", currentSessionId, salt)';
+        }

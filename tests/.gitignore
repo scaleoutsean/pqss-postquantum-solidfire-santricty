@@ -1,0 +1,17 @@
+# Generated certificates
+*.crt
+*.key
+*.pem
+
+# Pytest cache
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Coverage reports
+.coverage
+htmlcov/
+coverage.xml
+
+# Test artifacts
+*.log

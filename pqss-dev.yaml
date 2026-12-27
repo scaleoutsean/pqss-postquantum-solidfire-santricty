@@ -1,0 +1,37 @@
+services:
+  app:
+    image: pqss-app:local
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: pqss-app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      VAULT_ADDR: "http://vault:8200"
+      VAULT_TOKEN: "dev-token-change-in-production"
+      PYTHONUNBUFFERED: "1"
+      PROXY_CERTIFICATE_DIRECTORY: "${PROXY_CERTIFICATE_DIRECTORY:-}"
+      PQC_DOMAIN: "${PQC_DOMAIN:-pqc.internal}"
+      CERT_STRATEGY: "${CERT_STRATEGY:-wildcard}"
+      CERT_MONITORING_ENABLED: "${CERT_MONITORING_ENABLED:-false}"
+      CHECK_INTERVAL: "${CHECK_INTERVAL:-3600}"
+      TSDB_TYPE: "${TSDB_TYPE:-influxdb3}"
+      INFLUXDB_URL: "${INFLUXDB_URL:-}"
+      INFLUXDB_TOKEN: "${INFLUXDB_TOKEN:-}"
+      INFLUXDB_BUCKET: "${INFLUXDB_BUCKET:-certificates}"
+      INFLUXDB_CA_CERT: "${INFLUXDB_CA_CERT:-/etc/pqss/certs/ca.crt}"
+    volumes:
+      - ./app:/app:ro
+      - ./nginx/templates:/templates
+      - ./certs:/etc/pqss/certs:rw
+      - generated-configs:/generated
+      - vault-certs:/certs
+    depends_on:
+      vault:
+        condition: service_healthy
+    networks:
+      - pqc-network
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    user: "0:0"

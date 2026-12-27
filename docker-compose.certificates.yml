@@ -1,0 +1,17 @@
+services:
+  nginx-init:
+    volumes:
+      - type: bind
+        source: "${PROXY_CERTIFICATE_MOUNT:?Set PROXY_CERTIFICATE_MOUNT to the certificate tree's absolute path}"
+        target: "${PROXY_CERTIFICATE_MOUNT:?Set PROXY_CERTIFICATE_MOUNT to the certificate tree's absolute path}"
+        read_only: true
+        bind:
+          create_host_path: false
+  nginx:
+    volumes:
+      - type: bind
+        source: "${PROXY_CERTIFICATE_MOUNT:?Set PROXY_CERTIFICATE_MOUNT to the certificate tree's absolute path}"
+        target: "${PROXY_CERTIFICATE_MOUNT:?Set PROXY_CERTIFICATE_MOUNT to the certificate tree's absolute path}"
+        read_only: true
+        bind:
+          create_host_path: false

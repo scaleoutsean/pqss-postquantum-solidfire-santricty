@@ -1,0 +1,51 @@
+name: pqss-python-tests
+
+x-python-test: &python-test
+  build: &python-build
+    context: ../app
+    dockerfile: Dockerfile
+  network_mode: none
+  working_dir: /tmp
+  environment:
+    PYTHONPATH: /app
+    CERT_MONITORING_ENABLED: "false"
+  volumes:
+    - ..:/workspace:ro
+  command:
+    - sh
+    - -ec
+    - |
+      python -m pip check
+      python -W default -m compileall -q /app
+      python -W default /app/setup.py --help
+      python -W default - <<'PY'
+      from fastapi.testclient import TestClient
+      from main import app
+
+      with TestClient(app) as client:
+          response = client.get("/")
+          assert response.status_code == 200
+          assert response.json()["name"] == "PQSS"
+          schema = client.get("/openapi.json")
+          assert schema.status_code == 200
+          assert "/" in schema.json()["paths"]
+      print("Development API startup and schema checks passed")
+      PY
+      python -W default -m pytest -p no:cacheprovider \
+        -o asyncio_default_fixture_loop_scope=function \
+        /workspace/tests/test_solidfire_ui.py \
+        /workspace/tests/test_influxdb_reporter.py -q
+
+services:
+  python311:
+    <<: *python-test
+    build:
+      <<: *python-build
+      args:
+        PYTHON_VERSION: "3.11"
+  python315:
+    <<: *python-test
+    build:
+      <<: *python-build
+      args:
+        PYTHON_VERSION: "3.15"

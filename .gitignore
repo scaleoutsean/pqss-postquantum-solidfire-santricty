@@ -1,0 +1,69 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment files
+.env
+.env.local
+
+# Generated files
+generated-configs/
+*.pem
+*.key
+*.crt
+*.csr
+
+# Vault data
+vault/data/
+vault/logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Docker
+docker-compose.override.yml
+
+# Logs
+*.log
+
+# Certificates and Keys (NEVER commit private keys!)
+nginx-certs/*.key
+nginx-certs/*.pem
+certs/ca.crt
+
+# Generated configs
+generated-configs/
+
+# OS
+.DS_Store
+Thumbs.db
+PROJECT_SUMMARY.md
+docs/MTLS_IMPLEMENTATION.md
+git-init.sh
+docs/MTLS_QUICKREF.md
+docs/SECURITY.md
